@@ -35,7 +35,7 @@ public class Coin : MonoBehaviour
         _collected = true;
         if (pickupBurstPrefab != null)
         {
-            Instantiate(pickupBurstPrefab, transform.position, Quaternion.identity);
+            EffectPool.Spawn(pickupBurstPrefab, transform.position);
         }
         if (AudioManager.Instance != null)
         {

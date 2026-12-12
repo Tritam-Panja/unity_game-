@@ -1,0 +1,46 @@
+# Asset Credits
+
+All third-party assets used in this project are licensed under CC0 1.0 Universal (Public Domain),
+free for personal and commercial use with no attribution required.
+
+## 3D Models & Textures
+- Player Character, Platforms, Coins, Grass, Clouds, Flag (Assets/Art/Characters/character.glb,
+  Assets/Art/Collectibles/coin.glb, Assets/Art/Environment/*.glb, Textures/colormap.png)
+  Source: Kenney Starter Kit 3D Platformer (https://github.com/KenneyNL/Starter-Kit-3D-Platformer)
+  License: CC0 1.0 Universal
+
+- Patrolling Enemy (Assets/Art/Characters/enemy-flying.glb)
+  Source: Kenney Starter Kit FPS (https://github.com/KenneyNL/Starter-Kit-FPS)
+  License: CC0 1.0 Universal
+
+## Sound Effects & Music
+- Jump, Land, Footstep, Coin, Death, and Hit SFX (Assets/Audio/SFX/sfx_jump.ogg, sfx_land.ogg,
+  sfx_footstep.ogg, sfx_coin.ogg, sfx_death.ogg, sfx_hit.ogg)
+  Source: Kenney Starter Kit 3D Platformer (https://github.com/KenneyNL/Starter-Kit-3D-Platformer)
+  License: CC0 1.0 Universal
+
+- Goal / Checkpoint Jingle (Assets/Audio/SFX/sfx_goal.aif - Upper01.aif)
+  Source: Level Up, Power Up, Coin Get (13 Sounds) on OpenGameArt
+  (https://opengameart.org/content/level-up-power-up-coin-get-13-sounds)
+  License: CC0 1.0 Universal
+
+- Looping Background Music (Assets/Audio/Music/bgm_level1.wav - Level 1.wav)
+  Source: 5 Chiptunes (Action) by Juhani Junkala on OpenGameArt
+  (https://opengameart.org/content/5-chiptunes-action)
+  License: CC0 1.0 Universal
+
+## Ambient Audio
+- Level 1 Ambient Birds (Assets/Audio/Ambient/amb_level1_birds.ogg)
+  Source: Ambient Bird Sounds by isaiah658 on OpenGameArt
+  (https://opengameart.org/content/ambient-bird-sounds)
+  License: CC0 1.0 Universal
+
+- Level 2 & 3 Ambient Wind & Synth (Assets/Audio/Ambient/amb_level2_wind_synth.ogg, amb_level3_synth_wind.ogg)
+  Source: Birds and Wind - Ambient on OpenGameArt
+  (https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth)
+  License: CC0 1.0 Universal
+
+- Level 4 Ambient Crickets (Assets/Audio/Ambient/amb_level4_crickets.mp3)
+  Source: Crickets - Ambient Noise Loopable by Wolfgang_ on OpenGameArt
+  (https://opengameart.org/content/crickets-ambient-noise-loopable)
+  License: CC0 1.0 Universal

@@ -1,20 +1,36 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Tracks score, coins, elapsed time, checkpoint respawn, hit respawn, and the Win screen.
+/// Manages level HUD, score/coins/timer, checkpoint respawn, Pause menu,
+/// PlayerPrefs saving, and Win / Next Level / Restart / Main Menu progression.
 /// </summary>
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
+    public const string HighestLevelKey = "HighestUnlockedLevel";
+
+    [Header("Level Settings")]
+    [SerializeField] private int levelNumber = 1;
+    [SerializeField] private int totalLevels = 4;
+
     [Header("HUD & Win UI")]
     [SerializeField] private Text scoreText;
     [SerializeField] private GameObject winPanel;
+    [SerializeField] private Text winTitleText;
     [SerializeField] private Text winScoreText;
     [SerializeField] private Text winCoinsText;
     [SerializeField] private Text winTimeText;
+    [SerializeField] private Text winBestText;
+    [SerializeField] private GameObject newBestLabel;
+    [SerializeField] private GameObject nextLevelButton;
+
+    [Header("Pause UI")]
+    [SerializeField] private GameObject pausePanel;
+    [SerializeField] private GameObject pauseSettingsPanel;
 
     [Header("References & Effects")]
     [SerializeField] private PlayerController player;
@@ -22,40 +38,67 @@ public class GameManager : MonoBehaviour
     [SerializeField] private ParticleSystem hitBurstPrefab;
 
     private int _score;
+    private int _coinsCollected;
     private int _totalCoins;
     private float _elapsedTime;
     private bool _hasWon;
+    private bool _isPaused;
     private Vector3 _respawnPosition;
 
     private void Awake()
     {
         Instance = this;
         Time.timeScale = 1f;
+        AudioListener.pause = false;
+        EffectPool.Clear();
+        SetGameplayCursor();
+
         _totalCoins = FindObjectsByType<Coin>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
 
-        if (player != null)
-        {
-            _respawnPosition = player.transform.position;
-        }
-        if (winPanel != null)
-        {
-            winPanel.SetActive(false);
-        }
+        if (player != null) _respawnPosition = player.transform.position;
+        if (winPanel != null) winPanel.SetActive(false);
+        if (newBestLabel != null) newBestLabel.SetActive(false);
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (pauseSettingsPanel != null) pauseSettingsPanel.SetActive(false);
         UpdateScoreUI();
     }
 
     private void Update()
     {
-        if (!_hasWon)
+        if (!_hasWon && !_isPaused)
         {
             _elapsedTime += Time.deltaTime;
         }
+
+        if (!_hasWon && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            if (pauseSettingsPanel != null && pauseSettingsPanel.activeSelf)
+            {
+                ClosePauseSettings();
+            }
+            else if (_isPaused)
+            {
+                ResumeGame();
+            }
+            else
+            {
+                PauseGame();
+            }
+        }
+    }
+
+    private void OnDestroy()
+    {
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+        if (AudioManager.Instance != null) AudioManager.Instance.SetAmbientPaused(false);
     }
 
     public void AddScore(int amount)
     {
         if (_hasWon) return;
         _score += amount;
+        _coinsCollected += amount;
         UpdateScoreUI();
     }
 
@@ -64,9 +107,6 @@ public class GameManager : MonoBehaviour
         _respawnPosition = position;
     }
 
-    /// <summary>
-    /// Respawns the player after falling into the KillZone while preserving score.
-    /// </summary>
     public void TriggerGameOver()
     {
         if (_hasWon) return;
@@ -75,53 +115,164 @@ public class GameManager : MonoBehaviour
         if (player != null) player.RespawnAt(_respawnPosition);
     }
 
-    /// <summary>
-    /// Respawns the player after hitting a hazard or enemy side with a hit sound and burst.
-    /// </summary>
     public void TriggerHitRespawn(Vector3 hitPosition)
     {
         if (_hasWon) return;
-        if (hitBurstPrefab != null) Instantiate(hitBurstPrefab, hitPosition + Vector3.up * 0.5f, Quaternion.identity);
+        if (hitBurstPrefab != null) EffectPool.Spawn(hitBurstPrefab, hitPosition + Vector3.up * 0.5f);
         if (AudioManager.Instance != null) AudioManager.Instance.PlayHit();
         if (followCamera != null) followCamera.TriggerShake(0.22f, 0.24f);
         if (player != null) player.RespawnAt(_respawnPosition);
     }
 
-    /// <summary>
-    /// Stops gameplay and displays the Win panel with score, coin count, and time taken.
-    /// </summary>
+    public void PauseGame()
+    {
+        if (_hasWon || _isPaused) return;
+        _isPaused = true;
+        Time.timeScale = 0f;
+        AudioListener.pause = true;
+        if (AudioManager.Instance != null) AudioManager.Instance.SetAmbientPaused(true);
+        SetMenuCursor();
+        if (player != null) player.SetFrozen(true);
+        if (pausePanel != null) pausePanel.SetActive(true);
+        if (pauseSettingsPanel != null) pauseSettingsPanel.SetActive(false);
+    }
+
+    public void ResumeGame()
+    {
+        if (!_isPaused) return;
+        _isPaused = false;
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+        if (AudioManager.Instance != null) AudioManager.Instance.SetAmbientPaused(false);
+        SetGameplayCursor();
+        if (player != null) player.SetFrozen(false);
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (pauseSettingsPanel != null) pauseSettingsPanel.SetActive(false);
+    }
+
+    public void OpenPauseSettings()
+    {
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (pauseSettingsPanel != null) pauseSettingsPanel.SetActive(true);
+    }
+
+    public void ClosePauseSettings()
+    {
+        if (pauseSettingsPanel != null) pauseSettingsPanel.SetActive(false);
+        if (pausePanel != null) pausePanel.SetActive(true);
+    }
+
     public void TriggerWin()
     {
         if (_hasWon) return;
         _hasWon = true;
+        _isPaused = false;
 
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (pauseSettingsPanel != null) pauseSettingsPanel.SetActive(false);
         if (AudioManager.Instance != null) AudioManager.Instance.PlayGoal();
         if (player != null) player.SetFrozen(true);
 
-        if (winScoreText != null) winScoreText.text = $"Final Score: {_score}";
-        if (winCoinsText != null) winCoinsText.text = $"Coins: {_score} / {_totalCoins}";
-        if (winTimeText != null)
+        string scoreKey = $"BestScore_Level{levelNumber}";
+        string timeKey = $"BestTime_Level{levelNumber}";
+
+        int prevBestScore = PlayerPrefs.GetInt(scoreKey, -1);
+        float prevBestTime = PlayerPrefs.GetFloat(timeKey, float.MaxValue);
+
+        bool isNewBest = false;
+        int bestScore = prevBestScore;
+        if (_score > prevBestScore)
         {
-            int mins = Mathf.FloorToInt(_elapsedTime / 60f);
-            float secs = _elapsedTime % 60f;
-            winTimeText.text = $"Time: {mins:00}:{secs:00.0}";
+            bestScore = _score;
+            PlayerPrefs.SetInt(scoreKey, bestScore);
+            isNewBest = true;
         }
 
+        float bestTime = prevBestTime;
+        if (_elapsedTime < prevBestTime)
+        {
+            bestTime = _elapsedTime;
+            PlayerPrefs.SetFloat(timeKey, bestTime);
+            isNewBest = true;
+        }
+
+        int unlocked = PlayerPrefs.GetInt(HighestLevelKey, 1);
+        int nextUnlock = Mathf.Min(levelNumber + 1, totalLevels);
+        if (nextUnlock > unlocked)
+        {
+            PlayerPrefs.SetInt(HighestLevelKey, nextUnlock);
+        }
+        PlayerPrefs.Save();
+
+        bool isFinalLevel = levelNumber >= totalLevels;
+        if (winTitleText != null)
+        {
+            winTitleText.text = isFinalLevel ? "You Finished the Game!" : "Level Complete!";
+        }
+        if (nextLevelButton != null)
+        {
+            nextLevelButton.SetActive(!isFinalLevel);
+        }
+        if (winScoreText != null) winScoreText.text = $"Final Score: {_score}";
+        if (winCoinsText != null) winCoinsText.text = $"Coins: {_coinsCollected} / {_totalCoins}";
+        if (winTimeText != null) winTimeText.text = $"Time: {FormatTime(_elapsedTime)}";
+        if (winBestText != null) winBestText.text = $"Best Score: {bestScore}  |  Best Time: {FormatTime(bestTime)}";
+        if (newBestLabel != null) newBestLabel.SetActive(isNewBest);
+
         if (winPanel != null) winPanel.SetActive(true);
+        SetMenuCursor();
         Time.timeScale = 0f;
     }
 
     public void RestartLevel()
     {
         Time.timeScale = 1f;
+        AudioListener.pause = false;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    public void NextLevel()
+    {
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+        if (levelNumber < totalLevels)
+        {
+            SceneManager.LoadScene($"Platformer_Level{levelNumber + 1}");
+        }
+    }
+
+    public void GoToMainMenu()
+    {
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+        SetMenuCursor();
+        SceneManager.LoadScene("MainMenu");
     }
 
     private void UpdateScoreUI()
     {
         if (scoreText != null)
         {
-            scoreText.text = $"Score: {_score}";
+            scoreText.text = $"Level {levelNumber}  |  Score: {_score}  |  Coins: {_coinsCollected} / {_totalCoins}";
         }
+    }
+
+    private static void SetMenuCursor()
+    {
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    private static void SetGameplayCursor()
+    {
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
+
+    private static string FormatTime(float seconds)
+    {
+        int mins = Mathf.FloorToInt(seconds / 60f);
+        float secs = seconds % 60f;
+        return $"{mins:00}:{secs:00.0}";
     }
 }

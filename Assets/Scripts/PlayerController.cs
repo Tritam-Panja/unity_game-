@@ -32,6 +32,7 @@ public class PlayerController : MonoBehaviour
     private float _verticalVelocity;
     private float _coyoteTimer;
     private float _jumpBufferTimer;
+    private float _footstepTimer;
     private bool _wasGrounded = true;
     private bool _isFrozen;
     private MovingPlatform _activePlatform;
@@ -108,6 +109,21 @@ public class PlayerController : MonoBehaviour
             animator.SetFloat(SpeedHash, moveInput.magnitude);
             animator.SetBool(IsGroundedHash, _controller.isGrounded);
         }
+
+        // Subtle footsteps while grounded and moving
+        if (_controller.isGrounded && moveInput.sqrMagnitude > 0.05f)
+        {
+            _footstepTimer -= Time.deltaTime;
+            if (_footstepTimer <= 0f)
+            {
+                _footstepTimer = 0.32f;
+                if (AudioManager.Instance != null) AudioManager.Instance.PlayFootstep();
+            }
+        }
+        else
+        {
+            _footstepTimer = 0.08f;
+        }
     }
 
     private void OnControllerColliderHit(ControllerColliderHit hit)
@@ -156,7 +172,7 @@ public class PlayerController : MonoBehaviour
     {
         if (landingDustPrefab != null)
         {
-            Instantiate(landingDustPrefab, transform.position + Vector3.up * 0.05f, Quaternion.identity);
+            EffectPool.Spawn(landingDustPrefab, transform.position + Vector3.up * 0.05f);
         }
     }
 

@@ -15,6 +15,7 @@ public class FallingPlatform : MonoBehaviour
     private Vector3 _startPos;
     private Collider[] _colliders;
     private Renderer[] _renderers;
+    private WaitForSeconds _respawnWait;
     private bool _triggered;
 
     private void Awake()
@@ -22,6 +23,7 @@ public class FallingPlatform : MonoBehaviour
         _startPos = transform.position;
         _colliders = GetComponentsInChildren<Collider>();
         _renderers = GetComponentsInChildren<Renderer>();
+        _respawnWait = new WaitForSeconds(respawnDelay);
     }
 
     public void TriggerFall()
@@ -55,7 +57,7 @@ public class FallingPlatform : MonoBehaviour
         }
 
         foreach (var r in _renderers) r.enabled = false;
-        yield return new WaitForSeconds(respawnDelay);
+        yield return _respawnWait;
 
         // Respawn platform
         transform.position = _startPos;
