@@ -5932,6 +5932,7 @@ MonoBehaviour:
   settingsPanel: {fileID: 1864816389}
   creditsPanel: {fileID: 554289792}
   continueButton: {fileID: 777960476}
+  quitButton: {fileID: 568729444}
   levelButtons:
   - {fileID: 775738751}
   - {fileID: 45176119}

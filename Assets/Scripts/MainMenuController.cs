@@ -15,6 +15,7 @@ public class MainMenuController : MonoBehaviour
 
     [Header("Main Buttons")]
     [SerializeField] private GameObject continueButton;
+    [SerializeField] private GameObject quitButton;
 
     [Header("Level Select (Levels 1-4)")]
     [SerializeField] private Button[] levelButtons;
@@ -33,6 +34,10 @@ public class MainMenuController : MonoBehaviour
 
         ShowMainPanel();
         RefreshContinueButton();
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if (quitButton != null) quitButton.SetActive(false);
+#endif
     }
 
     public void PlayGame()
