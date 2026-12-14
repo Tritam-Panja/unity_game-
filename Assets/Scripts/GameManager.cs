@@ -28,9 +28,10 @@ public class GameManager : MonoBehaviour
     [SerializeField] private GameObject newBestLabel;
     [SerializeField] private GameObject nextLevelButton;
 
-    [Header("Pause UI")]
+    [Header("Pause & Mobile UI")]
     [SerializeField] private GameObject pausePanel;
     [SerializeField] private GameObject pauseSettingsPanel;
+    [SerializeField] private GameObject mobileControlsPanel;
 
     [Header("References & Effects")]
     [SerializeField] private PlayerController player;
@@ -60,6 +61,7 @@ public class GameManager : MonoBehaviour
         if (newBestLabel != null) newBestLabel.SetActive(false);
         if (pausePanel != null) pausePanel.SetActive(false);
         if (pauseSettingsPanel != null) pauseSettingsPanel.SetActive(false);
+        RefreshMobileControlsVisibility();
         UpdateScoreUI();
     }
 
@@ -68,6 +70,10 @@ public class GameManager : MonoBehaviour
         if (!_hasWon && !_isPaused)
         {
             _elapsedTime += Time.deltaTime;
+            if (mobileControlsPanel != null && !mobileControlsPanel.activeSelf && ShouldShowMobileControls())
+            {
+                mobileControlsPanel.SetActive(true);
+            }
         }
 
         if (!_hasWon && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
@@ -135,6 +141,7 @@ public class GameManager : MonoBehaviour
         if (player != null) player.SetFrozen(true);
         if (pausePanel != null) pausePanel.SetActive(true);
         if (pauseSettingsPanel != null) pauseSettingsPanel.SetActive(false);
+        if (mobileControlsPanel != null) mobileControlsPanel.SetActive(false);
     }
 
     public void ResumeGame()
@@ -148,6 +155,7 @@ public class GameManager : MonoBehaviour
         if (player != null) player.SetFrozen(false);
         if (pausePanel != null) pausePanel.SetActive(false);
         if (pauseSettingsPanel != null) pauseSettingsPanel.SetActive(false);
+        RefreshMobileControlsVisibility();
     }
 
     public void OpenPauseSettings()
@@ -171,6 +179,7 @@ public class GameManager : MonoBehaviour
         if (pausePanel != null) pausePanel.SetActive(false);
         if (pauseSettingsPanel != null) pauseSettingsPanel.SetActive(false);
         if (AudioManager.Instance != null) AudioManager.Instance.PlayGoal();
+        if (mobileControlsPanel != null) mobileControlsPanel.SetActive(false);
         if (player != null) player.SetFrozen(true);
 
         string scoreKey = $"BestScore_Level{levelNumber}";
@@ -265,8 +274,29 @@ public class GameManager : MonoBehaviour
 
     private static void SetGameplayCursor()
     {
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        if (ShouldShowMobileControls())
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+        else
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+    }
+
+    private void RefreshMobileControlsVisibility()
+    {
+        if (mobileControlsPanel != null)
+        {
+            mobileControlsPanel.SetActive(ShouldShowMobileControls());
+        }
+    }
+
+    private static bool ShouldShowMobileControls()
+    {
+        return Application.isMobilePlatform || Touchscreen.current != null;
     }
 
     private static string FormatTime(float seconds)

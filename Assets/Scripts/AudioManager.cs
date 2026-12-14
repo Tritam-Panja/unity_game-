@@ -62,14 +62,19 @@ public class AudioManager : MonoBehaviour
             Screen.fullScreen = PlayerPrefs.GetInt(FullscreenKey, 1) == 1;
         }
 
-        int savedQuality = PlayerPrefs.GetInt(QualityKey, 1);
+        int defaultQuality = Application.isMobilePlatform ? 0 : 1;
+        int savedQuality = PlayerPrefs.GetInt(QualityKey, defaultQuality);
         int clampedQuality = Mathf.Clamp(savedQuality, 0, Mathf.Max(0, QualitySettings.names.Length - 1));
         QualitySettings.SetQualityLevel(clampedQuality, true);
 
         int vsync = PlayerPrefs.GetInt(VSyncKey, 0);
         QualitySettings.vSyncCount = vsync;
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        int fpsIndex = PlayerPrefs.GetInt(FpsLimitKey, 2); // Unlimited (browser requestAnimationFrame) on WebGL
+#else
         int fpsIndex = PlayerPrefs.GetInt(FpsLimitKey, 1);
+#endif
         ApplyFpsLimit(fpsIndex);
 
         // Setup Music & SFX sources

@@ -24,6 +24,8 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private Animator animator;
     [SerializeField] private Transform cameraTransform;
     [SerializeField] private ParticleSystem landingDustPrefab;
+    [SerializeField] private VirtualJoystick virtualJoystick;
+    [SerializeField] private TouchJumpButton touchJumpButton;
 
     private static readonly int SpeedHash = Animator.StringToHash("Speed");
     private static readonly int IsGroundedHash = Animator.StringToHash("IsGrounded");
@@ -178,22 +180,37 @@ public class PlayerController : MonoBehaviour
 
     private Vector2 ReadMoveInput()
     {
+        Vector2 input = Vector2.zero;
         var kb = Keyboard.current;
-        if (kb == null) return Vector2.zero;
+        if (kb != null)
+        {
+            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) input.x -= 1f;
+            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) input.x += 1f;
+            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) input.y -= 1f;
+            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) input.y += 1f;
+        }
 
-        float x = 0f;
-        float y = 0f;
-        if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) x -= 1f;
-        if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) x += 1f;
-        if (kb.sKey.isPressed || kb.downArrowKey.isPressed) y -= 1f;
-        if (kb.wKey.isPressed || kb.upArrowKey.isPressed) y += 1f;
+        if (virtualJoystick != null)
+        {
+            input += virtualJoystick.Direction;
+        }
 
-        Vector2 input = new Vector2(x, y);
         return input.sqrMagnitude > 1f ? input.normalized : input;
     }
 
-    private bool ReadJumpPressed() => Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
-    private bool ReadJumpReleased() => Keyboard.current != null && Keyboard.current.spaceKey.wasReleasedThisFrame;
+    private bool ReadJumpPressed()
+    {
+        bool kbPressed = Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
+        bool touchPressed = touchJumpButton != null && touchJumpButton.ConsumePressed();
+        return kbPressed || touchPressed;
+    }
+
+    private bool ReadJumpReleased()
+    {
+        bool kbReleased = Keyboard.current != null && Keyboard.current.spaceKey.wasReleasedThisFrame;
+        bool touchReleased = touchJumpButton != null && touchJumpButton.ConsumeReleased();
+        return kbReleased || touchReleased;
+    }
 
     private Vector3 GetCameraRelativeDirection(Vector2 input)
     {
